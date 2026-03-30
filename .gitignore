@@ -1,0 +1,38 @@
+# --- Node.js ---
+# Ignora las dependencias de ambas carpetas
+**/node_modules/
+**/dist/
+**/build/
+.npm
+**.log
+
+# --- Variables de Entorno (CRÍTICO) ---
+# Nunca subas tus contraseñas o tokens de API
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# --- Docker ---
+# Si usás data local para el volumen de Postgres
+**/postgres_data/
+
+# --- TypeScript ---
+*.tsbuildinfo
+
+# --- IDEs & Editores ---
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store (Mac)
+Thumbs.db (Windows)
+
+# --- Cobertura de Tests ---
+**/coverage/
+
+# --- Logs de Errores ---
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*

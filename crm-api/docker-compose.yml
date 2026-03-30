@@ -1,0 +1,68 @@
+name: crm
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: development
+    image: crm/api:dev
+    container_name: crm-api
+    ports:
+      - "4000:4000"
+    environment:
+      PORT: "4000"
+      NODE_ENV: development
+      # FIX: Changed DB name to nexus_db and password to nexus_db to match postgres service below
+      DATABASE_URL: postgresql://nexus_admin:nexus_db@postgres:5432/nexus_db
+      JWT_SECRET: crm-dev-secret-change-in-production-32chars!!
+      JWT_EXPIRES_IN: "8h"
+      # TIP: Keep an eye on this if your Vite port stays at 5174!
+      CORS_ORIGIN: "http://localhost:5173" 
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:4000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  migrate:
+    image: node:20-alpine
+    container_name: crm-migrate
+    working_dir: /app
+    volumes:
+      - .:/app
+    environment:
+      # FIX: Changed to match postgres service credentials
+      DATABASE_URL: postgresql://nexus_admin:nexus_db@postgres:5432/nexus_db
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: ["node", "--loader", "ts-node/esm", "src/db/migrate.ts"]
+    restart: "no"
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: crm-postgres
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_DB: nexus_db
+      POSTGRES_USER: nexus_admin
+      POSTGRES_PASSWORD: nexus_db
+    volumes:
+      - crm-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      # FIX: Updated -U (user) and -d (database) flags to match new names
+      test: ["CMD-SHELL", "pg_isready -U nexus_admin -d nexus_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  crm-postgres-data:
